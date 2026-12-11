@@ -57,5 +57,21 @@ npm run dev   # http://localhost:3000
   winners are announced.
 
 ## Status
-Built + smoke-tested locally. NOT deployed to Netlify (needs his sign-in) and
-NOT submitted. See SUBMISSION-CHECKLIST.md.
+Built, deployed to Netlify and SUBMITTED (Track 2, Dec 11, 2026 — live at
+https://year-in-review-honestly.netlify.app/). Netlify Database verified live
+(reviews stored, `stored: netlify-database`).
+
+**AI Gateway — NOT ACTIVE on this site (verified Dec 11, 2026).** The gateway
+function is deployed and reachable, and `/api/review` now calls it, but the
+live function reports the OpenAI SDK throwing "Missing credentials" and a
+runtime env check showed NONE of the four gateway variables injected
+(`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `NETLIFY_AI_GATEWAY_KEY`,
+`NETLIFY_AI_GATEWAY_BASE_URL` all absent) — not even the pair the docs say is
+"always injected". Team settings show "AI Features: Enabled" and the site has
+had several production deploys, so the remaining lever is in the Netlify
+dashboard: confirm the team is on a credit-based plan (not legacy) and that AI
+Gateway is enabled at the SITE level (Site settings → AI), then make a fresh
+production deploy and re-check the narrative source. Until then the app
+honestly labels every narrative `deterministic-fallback`. No API key was
+added and no billing was enabled; do NOT add a provider key to work around
+this — that would bypass the gateway and break the Track 2 premise.
