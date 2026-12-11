@@ -26,25 +26,14 @@ export const handler: Handler = async (event) => {
       const parsed = JSON.parse(res.choices[0]?.message?.content || "{}");
       return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, ...parsed, source: "netlify-ai-gateway" }) };
     } catch (err) {
-      // TEMPORARY DIAGNOSTIC (Dec 11, 2026): the live function kept returning
-      // the fallback with no visible reason. Surface the gateway error message
-      // and env presence (never the key value) so the failure can be fixed.
-      // REMOVE gatewayError/gatewayEnv once the gateway path is verified live.
+      // Gateway unreachable (e.g. not activated for this site, or local dev):
+      // fall back to the deterministic narrator, labelled honestly.
       console.error("[generate-story] gateway failed:", err);
       const d = deterministicStory(stats);
       return {
         statusCode: 200,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...d,
-          gatewayError: String(err).slice(0, 500),
-          gatewayEnv: {
-            openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
-            openaiBaseUrl: process.env.OPENAI_BASE_URL || null,
-            netlifyGatewayKeyPresent: Boolean(process.env.NETLIFY_AI_GATEWAY_KEY),
-            netlifyGatewayBaseUrl: process.env.NETLIFY_AI_GATEWAY_BASE_URL || null,
-          },
-        }),
+        body: JSON.stringify(d),
       };
     }
   } catch (e) {
