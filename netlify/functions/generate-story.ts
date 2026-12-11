@@ -1,0 +1,32 @@
+// Netlify AI Gateway — the CORE primitive for this Track 2 entry.
+// On Netlify, provider SDKs are instantiated with NO arguments and Netlify
+// injects gateway credentials at runtime. Do NOT set OPENAI_API_KEY /
+// GEMINI_API_KEY in the dashboard — that would bypass gateway routing.
+// Locally (no gateway) this function returns the deterministic fallback so
+// the app still runs end to end.
+import type { Handler } from "@netlify/functions";
+import { deterministicStory } from "../../lib/story";
+import type { GhStats } from "../../lib/github";
+export const handler: Handler = async (event) => {
+  try {
+    const stats = JSON.parse(event.body || "{}") as GhStats;
+    const base = { headline: "", story: "", oneWord: "", superlative: "" };
+    try {
+      // Gateway path: dynamic import so local builds never require the SDK.
+      const { default: OpenAI } = await import("openai");
+      const client = new OpenAI(); // no args: Netlify AI Gateway injects creds
+      const res = await client.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: `Write a year-in-review for GitHub user ${stats.username}: ${stats.publicRepos} public repos, ${stats.totalStars} stars, top languages ${JSON.stringify(stats.languages)}, top repo ${stats.topRepos?.[0]?.name ?? "none"}. Return JSON only: {headline, story (3 sentences, honest tone, no invented numbers), oneWord, superlative}.` }],
+        response_format: { type: "json_object" },
+      });
+      const parsed = JSON.parse(res.choices[0]?.message?.content || "{}");
+      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, ...parsed, source: "netlify-ai-gateway" }) };
+    } catch {
+      const d = deterministicStory(stats);
+      return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) };
+    }
+  } catch (e) {
+    return { statusCode: 500, body: JSON.stringify({ error: String(e) }) };
+  }
+};
