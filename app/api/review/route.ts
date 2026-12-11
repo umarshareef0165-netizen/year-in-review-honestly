@@ -21,7 +21,6 @@ export async function POST(req: Request) {
     const stats = await fetchGhStats(username);
     // 1. Narrative: try the Netlify AI Gateway function first.
     let story = deterministicStory(stats);
-    let gatewayError: string | undefined;
     try {
       const fnUrl = new URL("/.netlify/functions/generate-story", req.url);
       const fnRes = await fetch(fnUrl, {
@@ -31,7 +30,7 @@ export async function POST(req: Request) {
         signal: AbortSignal.timeout(25000),
       });
       if (fnRes.ok) {
-        const fnJson = (await fnRes.json()) as typeof story & { gatewayError?: string };
+        const fnJson = (await fnRes.json()) as typeof story;
         if (fnJson.headline && fnJson.story) {
           story = {
             headline: fnJson.headline,
@@ -41,7 +40,6 @@ export async function POST(req: Request) {
             source: fnJson.source === "netlify-ai-gateway" ? "netlify-ai-gateway" : "deterministic-fallback",
           };
         }
-        if (fnJson.gatewayError) gatewayError = fnJson.gatewayError;
       }
     } catch { /* gateway unreachable (e.g. local dev) — keep the fallback */ }
     // 2. Storage: try the Netlify Database path (only resolves on Netlify).
@@ -61,7 +59,6 @@ export async function POST(req: Request) {
       story,
       stored,
       note: stored === "local-fallback" ? "Running outside Netlify: review kept in memory only. On Netlify it is stored in Netlify Database (reviews table)." : "Stored in Netlify Database.",
-      ...(gatewayError ? { gatewayError } : {}),
     });
   } catch (e) { return NextResponse.json({ error: String(e) }, { status: 502 }); }
 }
