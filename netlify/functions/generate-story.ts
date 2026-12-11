@@ -41,6 +41,8 @@ export const handler: Handler = async (event) => {
           gatewayEnv: {
             openaiKeyPresent: Boolean(process.env.OPENAI_API_KEY),
             openaiBaseUrl: process.env.OPENAI_BASE_URL || null,
+            netlifyGatewayKeyPresent: Boolean(process.env.NETLIFY_AI_GATEWAY_KEY),
+            netlifyGatewayBaseUrl: process.env.NETLIFY_AI_GATEWAY_BASE_URL || null,
           },
         }),
       };
